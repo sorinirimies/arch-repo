@@ -1,0 +1,61 @@
+name: Update repository
+
+# Builds the pacman packages of projects.toml from each project's latest GitHub
+# release, keeps the newest `keep` versions, signs (when the key secret is set)
+# and publishes packages + database as assets of the `x86_64` release.
+
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [projects.toml, scripts/**, .github/workflows/update.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      SIGNING_KEY: ${{ secrets.ARCH_REPO_SIGNING_KEY }}
+    steps:
+      - name: Tools
+        run: pacman -Syu --noconfirm nushell github-cli git
+      - uses: actions/checkout@v7
+      - name: Tests
+        run: nu scripts/tests/test_arch_repo.nu
+      - name: Existing packages
+        run: |
+          mkdir -p pkgs
+          gh release download x86_64 --repo "$GITHUB_REPOSITORY" --pattern '*.pkg.tar.zst*' --dir pkgs || echo "first run"
+      - name: Build
+        run: |
+          nu -c 'use scripts/arch_repo.nu; open projects.toml | get project.name | each {|n| print $n }' > names.txt
+          while read -r n; do nu scripts/arch_repo.nu build "$n" --out pkgs || echo "::warning::$n failed"; done < names.txt
+      - name: Keep the newest versions
+        run: nu scripts/arch_repo.nu prune --dir pkgs
+      - name: Import signing key
+        id: key
+        if: env.SIGNING_KEY != ''
+        run: |
+          echo "$SIGNING_KEY" | gpg --batch --import
+          echo "id=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ {print $10; exit}')" >> "$GITHUB_OUTPUT"
+      - name: Index
+        run: |
+          if [ -n "${{ steps.key.outputs.id }}" ]; then
+            nu scripts/arch_repo.nu index --dir pkgs --key "${{ steps.key.outputs.id }}"
+          else
+            nu scripts/arch_repo.nu index --dir pkgs
+          fi
+      - name: Publish
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          nu scripts/arch_repo.nu publish --repo "$GITHUB_REPOSITORY" --dir pkgs

@@ -1,0 +1,38 @@
+# The packages in the pacman repo. One table per project; the repo takes the
+# project's latest GitHub release, unpacks its x86_64 .deb files and ships them
+# as one package named `name`. Add a project here and the next run publishes it.
+
+[repo]
+name = "sorinirimies"          # the [section] users add to /etc/pacman.conf
+url = "https://github.com/sorinirimies/arch-repo/releases/download/x86_64"
+keep = 3                       # versions of each package that stay in the repo
+packager = "Sorin Irimies <sorinirimies@gmail.com>"
+
+# `gui` projects link xkbcommon and dlopen the display libraries.
+[[project]]
+name = "gitkraft"
+repo = "sorinirimies/gitkraft"
+desc = "A Git IDE written entirely in Rust: desktop GUI and terminal UI"
+license = ["MIT", "Apache-2.0"]
+gui = true
+
+[[project]]
+name = "cleansys"
+repo = "sorinirimies/cleansys"
+desc = "Cross-platform system cleaner: TUI, CLI, GUI and web UI"
+license = ["MIT", "Apache-2.0"]
+gui = true
+
+[[project]]
+name = "flashkraft"
+repo = "sorinirimies/flashkraft"
+desc = "Flash disk images to USB drives: GUI, TUI and web"
+license = ["MIT"]
+gui = true
+
+[[project]]
+name = "tokenburn"
+repo = "sorinirimies/tokenburn"
+desc = "Track AI coding token usage and cost: GUI, TUI and web"
+license = ["MIT", "Apache-2.0"]
+gui = true
