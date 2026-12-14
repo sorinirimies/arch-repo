@@ -159,6 +159,12 @@ def "main index" [--dir: string = "pkgs", --key: string, --name: string] {
         ["--sign" "--key" $key]
     } else { [] }
     ^repo-add ...$sign $"($repo).db.tar.zst" ...($pkgs | each {|f| $f | path basename })
+    # repo-add makes `<repo>.db` a symlink; pacman fetches that name, and a release
+    # asset must be a real file, so replace the links with copies.
+    for ext in [db files] {
+        let link = $"($repo).($ext)"
+        if ($link | path type) == "symlink" { ^cp --remove-destination --dereference $"($repo).($ext).tar.zst" $link }
+    }
     print $"✅ ($repo).db.tar.zst"
 }
 
