@@ -8,7 +8,24 @@ project's GitHub release. `yay`, `paru` and `pacman` find the packages by name.
 
 ## Use
 
-Add to `/etc/pacman.conf`:
+Add the repository once (safe to run again). bash, zsh or any POSIX `sh`:
+
+```sh
+U=https://github.com/sorinirimies/arch-repo/releases/download/x86_64
+grep -q '^\[sorinirimies\]' /etc/pacman.conf || printf '\n[sorinirimies]\nSigLevel = Optional TrustAll\nServer = %s\n' "$U" | sudo tee -a /etc/pacman.conf >/dev/null
+```
+
+Nushell:
+
+```nu
+let url = "https://github.com/sorinirimies/arch-repo/releases/download/x86_64"
+if not (open --raw /etc/pacman.conf | str contains "[sorinirimies]") {
+    $"\n[sorinirimies]\nSigLevel = Optional TrustAll\nServer = ($url)\n" | ^sudo tee -a /etc/pacman.conf | ignore
+}
+```
+
+Or edit `/etc/pacman.conf` by hand and append exactly these three lines under a
+`[sorinirimies]` header (the `Server` URL on one line):
 
 ```ini
 [sorinirimies]
@@ -16,10 +33,15 @@ SigLevel = Optional TrustAll
 Server = https://github.com/sorinirimies/arch-repo/releases/download/x86_64
 ```
 
+Install:
+
 ```sh
-sudo pacman -Sy
-yay -S gitkraft cleansys flashkraft tokenburn
+yay -S gitkraft cleansys flashkraft tokenburn      # or: sudo pacman -Syu <package>
 ```
+
+Troubleshooting: `pacman-conf --repo=sorinirimies SigLevel Server` must print
+`PackageOptional`, `PackageTrustAll` and the URL. If the `SigLevel` line is split over two
+lines (a copy-paste wrap), pacman ignores it, requires signatures and fails with a `.sig` 404.
 
 Once the repo is signed (see below), trust the key and use `SigLevel = Required`:
 
